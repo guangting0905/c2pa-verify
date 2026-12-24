@@ -122,3 +122,13 @@ fn find_first_manifest(box : JBox) -> JBox? {
   }
   None
 }
+
+///|
+fn find_child_by_label_prefix(box : JBox, prefix : String) -> JBox? {
+  for child in box.children {
+    if child.typ == "jumb" && child.label.has_prefix(prefix) {
+      return Some(child)
+    }
+  }
+  None
+}

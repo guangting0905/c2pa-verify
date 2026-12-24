@@ -116,14 +116,40 @@ fn claim_generator_name(claim : @cbor.Value) -> String? {
   match cbor_get_text(claim, Text("claim_generator")) {
     Some(name) => Some(name)
     None =>
-      match cbor_get_array(claim, Text("claim_generator_info")) {
-        Some(items) if items.length() > 0 =>
-          match cbor_get_text(items[0], Text("name")) {
-            Some(name) => Some(name)
-            None => None
-          }
-        _ => None
+      match cbor_map_get(claim, Text("claim_generator_info")) {
+        Some(Text(name)) => Some(name)
+        Some(Array(items)) if items.length() > 0 =>
+          cbor_get_text(items[0], Text("name"))
+        Some(info) => cbor_get_text(info, Text("name"))
+        None => None
       }
+  }
+}
+
+///|
+fn claim_assertions(claim : @cbor.Value) -> Array[@cbor.Value]? {
+  match cbor_get_array(claim, Text("assertions")) {
+    Some(entries) => Some(entries)
+    None => {
+      let out : Array[@cbor.Value] = []
+      let mut found = false
+      for key in ["created_assertions", "gathered_assertions"] {
+        match cbor_get_array(claim, Text(key)) {
+          Some(entries) => {
+            found = true
+            for entry in entries {
+              out.push(entry)
+            }
+          }
+          None => ()
+        }
+      }
+      if found {
+        Some(out)
+      } else {
+        None
+      }
+    }
   }
 }
 
@@ -255,7 +281,7 @@ fn verify_assertions(
   claim_alg : String,
   assertion_store : JBox,
 ) -> Unit {
-  match cbor_get_array(claim, Text("assertions")) {
+  match claim_assertions(claim) {
     None => {
       ctx.assertions_valid = false
       ctx.fail("claim.malformed", "claim has no assertions array")
@@ -297,7 +323,7 @@ fn verify_assertions(
                       )
                     }
                 }
-                if label == "c2pa.actions" {
+                if label == "c2pa.actions" || label == "c2pa.actions.v2" {
                   handle_actions_assertion(ctx, assertion)
                 }
                 if label == "c2pa.hash.data" {
@@ -405,7 +431,7 @@ pub fn verify(data : Bytes, options : VerifyOptions) -> VerifyReport {
       Invalid,
     )
   }
-  guard find_child_by_label(manifest, "c2pa.claim") is Some(claim_box) else {
+  guard find_child_by_label_prefix(manifest, "c2pa.claim") is Some(claim_box) else {
     ctx.fail("manifest.malformed", "c2pa.claim box missing")
     return finish_report(
       container,

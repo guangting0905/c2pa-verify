@@ -184,3 +184,18 @@ test "hash_with_exclusions skips sorted and overlapping ranges" {
   let expected = @sha2.hash(b"015"[:], kind=@sha2.Sha256)
   assert_eq(got, expected)
 }
+
+///|
+test "v2-style claim (created_assertions, c2pa.claim.v2) verifies" {
+  let report = verify(
+    hex_to_bytes(fixture_v2_png_hex),
+    anchor_options(1767312000L),
+  )
+  assert_eq(report.verdict, Valid)
+  assert_true(report.signature_valid)
+  assert_true(report.hard_binding_valid)
+  assert_true(report.trusted)
+  assert_eq(report.claim_generator, Some("c2pa-verify-test"))
+  assert_eq(report.action_names, ["c2pa.created", "c2pa.edited"])
+  assert_eq(report.assertion_labels, ["c2pa.actions.v2", "c2pa.hash.data"])
+}

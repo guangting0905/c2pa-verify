@@ -123,6 +123,7 @@ def build_store(
     exclusion_length: int,
     hard_hash: bytes,
     bad_signature: bool,
+    v2: bool = False,
 ) -> tuple[bytes, str]:
     actions = {
         "actions": [
@@ -136,34 +137,48 @@ def build_store(
         "alg": "sha256",
         "hash": hard_hash,
     }
-    actions_box, actions_digest = assertion_box("c2pa.actions", actions)
+    actions_label = "c2pa.actions.v2" if v2 else "c2pa.actions"
+    actions_box, actions_digest = assertion_box(actions_label, actions)
     hash_box, hash_digest = assertion_box("c2pa.hash.data", hash_data)
     assertions = jumb_box(
         b"jumb",
         jumd("c2pa.assertions", UUID_ASSERTIONS) + actions_box + hash_box,
     )
 
-    claim = {
-        "dc:format": mime,
-        "claim_generator": "c2pa-verify-test/0.1",
-        "claim_generator_info": [{"name": "c2pa-verify-test", "version": "0.1"}],
-        "signature": "self#jumbf=c2pa.signature",
-        "assertions": [
-            {
-                "url": "self#jumbf=c2pa.assertions/c2pa.actions",
-                "hash": actions_digest,
-            },
-            {
-                "url": "self#jumbf=c2pa.assertions/c2pa.hash.data",
-                "hash": hash_digest,
-            },
-        ],
-        "alg": "sha256",
-        "instanceID": "xmp:iid:00000000-0000-4000-8000-000000000001",
-    }
+    entries = [
+        {
+            "url": f"self#jumbf=c2pa.assertions/{actions_label}",
+            "hash": actions_digest,
+        },
+        {
+            "url": "self#jumbf=c2pa.assertions/c2pa.hash.data",
+            "hash": hash_digest,
+        },
+    ]
+    if v2:
+        claim = {
+            "dc:title": "synthetic-v2",
+            "instanceID": "xmp.iid:00000000-0000-4000-8000-000000000001",
+            "claim_generator_info": {"name": "c2pa-verify-test", "version": "0.1"},
+            "signature": "self#jumbf=c2pa.signature",
+            "created_assertions": entries,
+            "alg": "sha256",
+        }
+        claim_label = "c2pa.claim.v2"
+    else:
+        claim = {
+            "dc:format": mime,
+            "claim_generator": "c2pa-verify-test/0.1",
+            "claim_generator_info": [{"name": "c2pa-verify-test", "version": "0.1"}],
+            "signature": "self#jumbf=c2pa.signature",
+            "assertions": entries,
+            "alg": "sha256",
+            "instanceID": "xmp:iid:00000000-0000-4000-8000-000000000001",
+        }
+        claim_label = "c2pa.claim"
     claim_bytes = cbor2.dumps(claim)
     claim_box = jumb_box(
-        b"jumb", jumd("c2pa.claim", UUID_CLAIM) + jumb_box(b"cbor", claim_bytes)
+        b"jumb", jumd(claim_label, UUID_CLAIM) + jumb_box(b"cbor", claim_bytes)
     )
 
     protected = cbor2.dumps({1: -7, 33: [leaf_der, root_der]})
@@ -237,12 +252,13 @@ def build_fixture(
     leaf_der: bytes,
     root_der: bytes,
     bad_signature: bool = False,
+    v2: bool = False,
 ) -> tuple[bytes, int, int]:
     base = base_image(fmt)
     start, length = 0, 1
     for _ in range(10):
         probe, _ = build_store(
-            leaf_key, leaf_der, root_der, mime, start, length, b"\x00" * 32, bad_signature
+            leaf_key, leaf_der, root_der, mime, start, length, b"\x00" * 32, bad_signature, v2
         )
         asset, new_start, new_length = embed(base, probe)
         if (new_start, new_length) != (start, length):
@@ -250,7 +266,7 @@ def build_fixture(
             continue
         hard_hash = hashlib.sha256(asset[:start] + asset[start + length :]).digest()
         store, _ = build_store(
-            leaf_key, leaf_der, root_der, mime, start, length, hard_hash, bad_signature
+            leaf_key, leaf_der, root_der, mime, start, length, hard_hash, bad_signature, v2
         )
         final_asset, final_start, final_length = embed(base, store)
         if (final_start, final_length) == (start, length):
@@ -279,6 +295,10 @@ def main() -> None:
         "WEBP", "image/webp", embed_webp, leaf_key, leaf_der, root_der
     )
     fixtures["fixture_png"] = valid_png
+    valid_v2_png, _, _ = build_fixture(
+        "PNG", "image/png", embed_png, leaf_key, leaf_der, root_der, v2=True
+    )
+    fixtures["fixture_v2_png"] = valid_v2_png
     fixtures["fixture_jpeg"] = valid_jpeg
     fixtures["fixture_webp"] = valid_webp
 
@@ -296,6 +316,7 @@ def main() -> None:
     fixtures["malformed_png"] = valid_png[: max(32, png_start + 12)]
 
     (OUT / "valid.png").write_bytes(fixtures["fixture_png"])
+    (OUT / "valid_v2.png").write_bytes(fixtures["fixture_v2_png"])
     (OUT / "valid.jpg").write_bytes(fixtures["fixture_jpeg"])
     (OUT / "valid.webp").write_bytes(fixtures["fixture_webp"])
     (OUT / "tampered.png").write_bytes(fixtures["tampered_png"])
@@ -313,6 +334,7 @@ def main() -> None:
     lines.append(hex_literal("fixture_anchor_hex", root_der))
     for name in [
         "fixture_png",
+        "fixture_v2_png",
         "fixture_jpeg",
         "fixture_webp",
         "tampered_png",
@@ -327,6 +349,7 @@ def main() -> None:
     print("anchor DER bytes:", len(root_der))
     for name in [
         "fixture_png",
+        "fixture_v2_png",
         "fixture_jpeg",
         "fixture_webp",
         "tampered_png",

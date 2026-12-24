@@ -101,7 +101,9 @@ Private keys are generated in memory and never written to disk.
 
 ## References and attribution
 
-Implemented from the public C2PA Technical Specification 2.5 (2026-10) and ISO/IEC 19566-5 concepts. Behaviour was checked against `contentauth/c2pa-rs` (MIT/Apache-2.0) and `c2patool` (Apache-2.0) outputs; no code is copied from those projects. See `NOTICE` for third-party licenses.
+Implemented from the public C2PA Technical Specification 2.5 (2026-10) and ISO/IEC 19566-5 concepts. No code is copied from reference projects.
+
+Manual interoperability check (2026-12-24): assets signed by `c2patool` 0.29.1 (`alg: es256`, PNG / JPEG / WebP) verified as `valid`, with `signature_valid`, `hard_binding_valid` and `trusted` all true, against the public `es256.pub` test certificate from `contentauth/c2pa-rs` (test data, not committed). See `NOTICE` for third-party licenses.
 
 ## Author
 
