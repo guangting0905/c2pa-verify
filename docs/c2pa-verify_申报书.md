@@ -4,7 +4,7 @@
 
 - 项目名称：c2pa-verify —— 纯 MoonBit 的 C2PA 内容凭证只读验证器
 - 参赛者：guangting0905
-- 联系方式：（待填）
+- 联系方式：2187647636@qq.com
 - GitHub 仓库链接：https://github.com/guangting0905/c2pa-verify
 - 项目方向：内容真实性 / 媒体取证（C2PA 内容凭证验证）
 - 是否为移植项目：否（原创）
