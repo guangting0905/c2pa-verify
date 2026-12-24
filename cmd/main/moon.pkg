@@ -1,0 +1,8 @@
+import {
+  "guangting0905/c2pa-verify" @lib,
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs",
+  "moonbitstack/mooncred/x509",
+}
+
+pkgtype(kind: "executable")

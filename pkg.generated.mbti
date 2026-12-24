@@ -1,0 +1,76 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "guangting0905/c2pa-verify"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn verify(Bytes, VerifyOptions) -> VerifyReport
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+type CoseSign1
+
+#derive(Eq, @debug.Debug)
+type ExclusionRange
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Issue {
+  code : String
+  message : String
+  severity : Severity
+}
+pub fn Issue::new(String, String, Severity) -> Self
+
+#derive(Eq, @debug.Debug)
+type JBox
+
+#derive(Eq, @debug.Debug)
+type LocatedStore
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Severity {
+  Info
+  Warning
+  Error
+}
+pub fn Severity::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Verdict {
+  Valid
+  Untrusted
+  Invalid
+}
+pub fn Verdict::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VerifyOptions {
+  trust_anchors : Array[Bytes]
+  now : Int64
+}
+pub fn VerifyOptions::new(trust_anchors? : Array[Bytes], now? : Int64) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VerifyReport {
+  verdict : Verdict
+  container : String
+  has_manifest : Bool
+  signature_valid : Bool
+  hard_binding_valid : Bool
+  trusted : Bool
+  signer : String?
+  claim_generator : String?
+  action_names : Array[String]
+  assertion_labels : Array[String]
+  issues : Array[Issue]
+}
+pub fn VerifyReport::has_errors(Self) -> Bool
+pub fn VerifyReport::to_json(Self) -> String
+
+// Type aliases
+
+// Traits
