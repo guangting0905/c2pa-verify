@@ -5,6 +5,7 @@ on:
     branches:
       - main
   pull_request:
+  workflow_dispatch:
 
 jobs:
   check:
@@ -39,6 +40,12 @@ jobs:
 
       - name: build CLI (wasm-gc)
         run: moon build cmd/main --target wasm-gc
+
+      - name: build minimal example (wasm-gc)
+        run: moon build examples/minimal --target wasm-gc
+
+      - name: run minimal example
+        run: moon run examples/minimal -- testdata/valid.png testdata/anchor.der
 
       - name: moon test (wasm-gc)
         run: moon test --target wasm-gc

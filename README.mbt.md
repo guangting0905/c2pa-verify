@@ -10,6 +10,26 @@ Pure MoonBit, **read-only** C2PA (Content Credentials) verifier for JPEG, PNG an
 
 It does **not** create, sign or edit manifests.
 
+## Installation
+
+Requires the MoonBit toolchain with `moonc >= 1.0.0-rc3` (developed and verified with
+`moon 0.1.20261218` / `moonc v1.0.0-rc3`, `moonbitlang/x 0.5.10`,
+`moonbitstack/mooncred 0.10.0`, `moonbitstack/mooncrypt 0.7.0`).
+
+Add the library to an existing MoonBit module:
+
+```sh
+moon add guangting0905/c2pa-verify
+```
+
+Or build the CLI from source:
+
+```sh
+git clone https://github.com/guangting0905/c2pa-verify
+cd c2pa-verify
+moon build cmd/main --target wasm-gc
+```
+
 ## What is implemented
 
 | Layer | Supported | Notes |
@@ -52,11 +72,45 @@ let report = @lib.verify(data, options)
 println(report.to_json())
 ```
 
+## Runnable examples
+
+A minimal library-usage example lives in `examples/minimal/`: it reads one image and one
+DER trust anchor, calls `@lib.verify`, prints the verdict, signer and the JSON report.
+
+```sh
+moon run examples/minimal -- testdata/valid.png testdata/anchor.der
+```
+
+Expected output (the fixtures and anchor are in `testdata/`, signed by a throwaway P-256 CA):
+
+```text
+verdict: valid
+signer: c2pa-verify Test Signer
+{"verdict":"valid","container":"png","has_manifest":true,"signature_valid":true,"hard_binding_valid":true,"trusted":true,"signer":"c2pa-verify Test Signer","claim_generator":"c2pa-verify-test/0.1","actions":["c2pa.created","c2pa.edited"],"assertions":["c2pa.actions","c2pa.hash.data"],"issues":[]}
+```
+
+The CLI is the second runnable example; it accepts JPEG, PNG and WebP and prints a human
+or JSON report.
+
 ## CLI
 
 ```sh
 moon run cmd/main -- report testdata/valid.png --trust testdata/anchor.pem --now 1767312000
 moon run cmd/main -- verify testdata/valid.png --trust testdata/anchor.pem --json
+```
+
+The first command prints:
+
+```text
+verdict: valid
+container: png
+has_manifest: true
+signature_valid: true
+hard_binding_valid: true
+trusted: true
+signer: c2pa-verify Test Signer
+claim_generator: c2pa-verify-test/0.1
+actions: c2pa.created, c2pa.edited
 ```
 
 Exit codes: `0` valid, `1` untrusted (or `verify` with any non-valid verdict), `2` invalid, `3` usage / I/O error.
@@ -97,6 +151,9 @@ Private keys are generated in memory and never written to disk.
 - `types.mbt` — public report/options types and JSON serialization
 - `verify.mbt` — verification pipeline
 - `cmd/main/` — CLI (uses `moonbitlang/x/fs`)
+- `examples/minimal/` — minimal library-usage example
+- `testdata/` — synthetic fixtures and anchor certificate
+- `scripts/gen_fixtures.py` — regenerates `testdata/` and the embedded test fixtures
 - `docs/` — project application and due-diligence notes
 
 ## References and attribution

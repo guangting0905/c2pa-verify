@@ -1,0 +1,11 @@
+.DS_Store
+_build/
+target/
+target
+.mooncakes/
+.moonagent/
+
+# Documentation and fixture generation scripts are repository-only.
+docs/
+scripts/
+testdata/
