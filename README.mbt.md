@@ -10,6 +10,8 @@ Pure MoonBit, **read-only** C2PA (Content Credentials) verifier for JPEG, PNG an
 
 It does **not** create, sign or edit manifests.
 
+- **Package Registry**: [guangting0905/c2pa-verify on mooncakes.io](https://mooncakes.io/docs/guangting0905/c2pa-verify) (published as `0.1.0`)
+
 ## Installation
 
 Requires the MoonBit toolchain with `moonc >= 1.0.0-rc3` (developed and verified with
